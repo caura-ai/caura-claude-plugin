@@ -25,6 +25,19 @@ agent, named after you (for example `claude-dana`). Revoke the connection any
 time in caura.ai under Connect › Keys, where it is listed as "OAuth: Claude Code"
 or "OAuth: Claude". Changing your Caura password also ends it.
 
+## Grok Build
+
+The same plugin works in [Grok Build](https://x.ai), xAI's coding agent, which
+reads `.grok-plugin/plugin.json`:
+
+```bash
+grok plugin install caura-ai/caura-claude-plugin --trust
+```
+
+Grok Build signs in to Caura with the client document Caura serves for it
+(named in `.grok-mcp.json`), and its agent is named `grok-<you>`. In caura.ai the
+connection is listed as "OAuth: Grok Build".
+
 ## Data
 
 The plugin sends data only to your Caura account at `caura.ai`:

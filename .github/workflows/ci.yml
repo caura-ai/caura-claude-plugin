@@ -48,6 +48,28 @@ jobs:
               problems.append(f"credentials in headers: {secretish}; OAuth signs in")
           if "userConfig" in json.load(open(".claude-plugin/plugin.json")):
               problems.append("plugin.json asks for user config; OAuth needs none")
+          # Grok Build reads .grok-plugin/plugin.json first. Its connector is
+          # the same server, but Grok Build registers only dynamically, which
+          # Caura doesn't offer, so it names the client document Caura serves
+          # for it. Claude keeps .mcp.json, which must not carry that id.
+          grok = json.load(open(".grok-plugin/plugin.json"))
+          claude = json.load(open(".claude-plugin/plugin.json"))
+          if grok.get("name") != claude.get("name") or grok.get("version") != claude.get("version"):
+              problems.append(".grok-plugin name/version must match .claude-plugin")
+          if grok.get("mcpServers") != "./.grok-mcp.json":
+              problems.append(".grok-plugin mcpServers must be ./.grok-mcp.json")
+          g = json.load(open(".grok-mcp.json"))["mcpServers"].get("caura") or {}
+          if g.get("type") != "http" or g.get("url") != "https://caura.ai/mcp":
+              problems.append(".grok-mcp.json: caura must be http https://caura.ai/mcp")
+          if (g.get("headers") or {}).get("X-Caura-Source") != "grok-plugin":
+              problems.append(".grok-mcp.json: X-Caura-Source: grok-plugin header missing")
+          grok_client = "https://caura.ai/api/v1/auth/oauth/clients/grok-build.json"
+          if (g.get("oauth") or {}).get("clientId") != grok_client:
+              problems.append(f".grok-mcp.json: oauth.clientId must be {grok_client}")
+          if set(g.get("oauth") or {}) - {"clientId", "callbackPort"}:
+              problems.append(".grok-mcp.json: oauth may hold only clientId (no secret)")
+          if "oauth" in caura:
+              problems.append(".mcp.json must not name an OAuth client; Claude uses its own")
           if problems:
               sys.exit("\n".join(problems))
           print("connector OK")
